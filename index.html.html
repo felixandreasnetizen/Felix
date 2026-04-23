@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stickman Fighter Ultimate HD - Cosmic Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: #020617;
+            font-family: 'Orbitron', sans-serif;
+            user-select: none;
+            touch-action: none;
+        }
+
+        canvas { display: block; }
+
+        .glass {
+            background: rgba(15, 23, 42, 0.9);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+
+        .menu-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at center, #1e1b4b 0%, #020617 100%);
+            z-index: 100;
+            padding: 20px;
+        }
+
+        .selection-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            width: 100%;
+        }
+
+        .card {
+            background: rgba(30, 41, 59, 0.5);
+            border: 2px solid rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            text-align: center;
+        }
+
+        .card:hover {
+            background: rgba(59, 130, 246, 0.2);
+            transform: scale(1.05);
+            border-color: rgba(59, 130, 246, 0.5);
+        }
+
+        .card.active {
+            border-color: #3b82f6;
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.3), rgba(37, 99, 235, 0.1));
+            box-shadow: 0 0 30px rgba(59, 130, 246, 0.4);
+        }
+
+        #ui-hud {
+            position: absolute;
+            top: 25px;
+            left: 0;
+            right: 0;
+            padding: 0 50px;
+            display: none;
+            justify-content: space-between;
+            pointer-events: none;
+            z-index: 50;
+        }
+
+        .hp-container {
+            filter: drop-shadow(0 0 10px rgba(0,0,0,0.5));
+        }
+
+        .hp-bar {
+            width: 320px;
+            height: 18px;
+            background: rgba(15, 23, 42, 0.8);
+            border-radius: 6px;
+            overflow: hidden;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            transform: skewX(-20deg);
+        }
+
+        .hp-fill {
+            height: 100%;
+            width: 100%;
+            transition: width 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+            position: relative;
+        }
+
+        .hp-fill::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+        }
+
+        #game-msg {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: none;
+            text-align: center;
+            z-index: 150;
+            min-width: 400px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: white;
+            font-weight: 900;
+            padding: 18px;
+            border-radius: 12px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            transition: all 0.3s;
+            box-shadow: 0 10px 25px rgba(37, 99, 235, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 35px rgba(37, 99, 235, 0.6);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Menu Utama -->
+    <div id="start-screen" class="menu-overlay">
+        <div class="mb-10 text-center">
+            <h1 class="text-7xl font-black text-white tracking-tighter italic">COSMIC <span class="text-purple-500">STRIKER</span></h1>
+            <p class="text-blue-400/60 text-xs tracking-[0.5em] font-bold uppercase">Galactic Combat Edition</p>
+        </div>
+        
+        <div class="glass p-8 w-full max-w-4xl">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div>
+                    <h2 class="text-purple-400 font-bold mb-4 text-[11px] tracking-widest uppercase italic border-l-4 border-purple-500 pl-3">Arsenal Cosmic</h2>
+                    <div class="selection-grid mb-6">
+                        <div onclick="pickWeapon('sword')" id="w-sword" class="card active">
+                            <span class="text-2xl">⚔️</span><br><span class="text-white text-[10px] font-bold">STAR SABER</span>
+                        </div>
+                        <div onclick="pickWeapon('twin_blades')" id="w-twin_blades" class="card">
+                            <span class="text-2xl">⚡</span><br><span class="text-white text-[10px] font-bold">NEBULA EDGE</span>
+                        </div>
+                        <div onclick="pickWeapon('axe')" id="w-axe" class="card">
+                            <span class="text-2xl">🪓</span><br><span class="text-white text-[10px] font-bold">VOID BREAKER</span>
+                        </div>
+                        <div onclick="pickWeapon('machine_gun')" id="w-machine_gun" class="card">
+                            <span class="text-2xl">🔥</span><br><span class="text-white text-[10px] font-bold">ASTEROID</span>
+                        </div>
+                        <div onclick="pickWeapon('pistol')" id="w-pistol" class="card">
+                            <span class="text-2xl">🔫</span><br><span class="text-white text-[10px] font-bold">COMET</span>
+                        </div>
+                        <div onclick="pickWeapon('railgun')" id="w-railgun" class="card">
+                            <span class="text-2xl">🎯</span><br><span class="text-white text-[10px] font-bold">SUPERNOVA</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <h2 class="text-cyan-400 font-bold mb-4 text-[11px] tracking-widest uppercase italic border-l-4 border-cyan-500 pl-3">Evolusi Kostum</h2>
+                    <div class="flex flex-col gap-3 mb-8">
+                        <div onclick="pickStats('striker')" id="s-striker" class="card active flex items-center gap-4 text-left">
+                            <div class="w-10 h-10 bg-purple-500/20 rounded-full flex items-center justify-center text-purple-400">🌌</div>
+                            <div>
+                                <p class="text-purple-400 text-xs font-black">COSMIC STRIKER</p>
+                                <p class="text-white/40 text-[9px]">ATTACK POWER +60% | STAR SPEED</p>
+                            </div>
+                        </div>
+                        <div onclick="pickStats('tank')" id="s-tank" class="card flex items-center gap-4 text-left">
+                            <div class="w-10 h-10 bg-blue-500/20 rounded-full flex items-center justify-center text-blue-400">🪐</div>
+                            <div>
+                                <p class="text-blue-400 text-xs font-black">NEBULA TANK</p>
+                                <p class="text-white/40 text-[9px]">DURABILITY +120% | GRAVITY RESIST</p>
+                            </div>
+                        </div>
+                        <div onclick="pickStats('scout')" id="s-scout" class="card flex items-center gap-4 text-left">
+                            <div class="w-10 h-10 bg-pink-500/20 rounded-full flex items-center justify-center text-pink-400">☄️</div>
+                            <div>
+                                <p class="text-pink-400 text-xs font-black">COMET SCOUT</p>
+                                <p class="text-white/40 text-[9px]">AGILITY +++ | LIGHT SPEED DASH</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="startGame()" class="w-full btn-primary italic">
+                START BATTLE
+            </button>
+        </div>
+    </div>
+
+    <!-- UI HUD -->
+    <div id="ui-hud">
+        <div class="hp-container">
+            <p id="p1-tag" class="text-blue-400 text-[10px] font-black mb-2 italic tracking-widest uppercase">PLAYER</p>
+            <div class="hp-bar"><div id="p1-hp" class="hp-fill bg-gradient-to-r from-blue-600 via-purple-400 to-blue-600"></div></div>
+        </div>
+        <div class="hp-container text-right">
+            <p id="p2-tag" class="text-red-500 text-[10px] font-black mb-2 italic tracking-widest uppercase">ENEMY</p>
+            <div class="hp-bar ml-auto"><div id="p2-hp" class="hp-fill bg-gradient-to-r from-red-600 via-purple-400 to-red-600"></div></div>
+        </div>
+    </div>
+
+    <!-- Game Over -->
+    <div id="game-msg" class="glass p-12 border-blue-500/50">
+        <div id="res-icon" class="text-8xl mb-4"></div>
+        <h2 id="res-text" class="text-6xl font-black mb-8 italic tracking-tighter"></h2>
+        <button onclick="location.reload()" class="btn-primary px-16">Kembali ke Menu</button>
+    </div>
+
+    <canvas id="canvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        let width, height;
+        let gameActive = false;
+        let isGameOver = false;
+        let worldWidth = 4000;
+        let cameraX = 0;
+        let timeScale = 1.0;
+        let screenShake = 0;
+
+        const config = { gravity: 0.7, groundPos: 180 };
+
+        const weapons = {
+            sword: { type: 'melee', range: 150, damage: 25, cd: 350, color: '#00d4ff', glow: 20 },
+            twin_blades: { type: 'melee', range: 110, damage: 15, cd: 150, color: '#bd00ff', glow: 15 },
+            axe: { type: 'melee', range: 180, damage: 55, cd: 900, color: '#ff0055', glow: 30 },
+            machine_gun: { type: 'ranged', speed: 35, damage: 5, cd: 80, color: '#ffcc00', glow: 10 },
+            pistol: { type: 'ranged', speed: 28, damage: 20, cd: 550, color: '#00ffa2', glow: 15 },
+            railgun: { type: 'ranged', speed: 60, damage: 70, cd: 2500, color: '#ffffff', glow: 40 }
+        };
+
+        const protocols = {
+            striker: { hp: 100, dmgMod: 1.6, speed: 9, jump: -16, color: '#9333ea', trail: '#c084fc' },
+            tank: { hp: 220, dmgMod: 1.0, speed: 6.5, jump: -14, color: '#2563eb', trail: '#60a5fa' },
+            scout: { hp: 90, dmgMod: 0.9, speed: 12.5, jump: -20, color: '#db2777', trail: '#f472b6' }
+        };
+
+        let selectedWeapon = 'sword';
+        let selectedStats = 'striker';
+
+        function pickWeapon(id) {
+            selectedWeapon = id;
+            document.querySelectorAll('[id^="w-"]').forEach(el => el.classList.remove('active'));
+            document.getElementById('w-' + id).classList.add('active');
+        }
+
+        function pickStats(id) {
+            selectedStats = id;
+            document.querySelectorAll('[id^="s-"]').forEach(el => el.classList.remove('active'));
+            document.getElementById('s-' + id).classList.add('active');
+        }
+
+        class Particle {
+            constructor(x, y, color, size = 4, speed = 1) {
+                this.x = x; this.y = y; this.color = color;
+                this.vx = (Math.random() - 0.5) * 12 * speed;
+                this.vy = (Math.random() - 0.5) * 12 * speed;
+                this.life = 1.0;
+                this.size = Math.random() * size + 2;
+            }
+            update() {
+                this.x += this.vx * timeScale; this.y += this.vy * timeScale;
+                this.life -= 0.02 * timeScale;
+            }
+            draw(camX) {
+                ctx.save();
+                ctx.globalAlpha = this.life;
+                ctx.shadowBlur = 15; ctx.shadowColor = this.color;
+                ctx.fillStyle = this.color;
+                ctx.beginPath(); ctx.arc(this.x - camX, this.y, this.size, 0, Math.PI*2); ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        class Bullet {
+            constructor(x, y, dir, owner, weapon) {
+                this.x = x; this.y = y; this.dir = dir;
+                this.owner = owner; this.weapon = weapon;
+                this.active = true;
+            }
+            update() {
+                this.x += this.weapon.speed * this.dir * timeScale;
+                if (Math.abs(this.x - this.owner.x) > 2000) this.active = false;
+                if (Math.random() < 0.3) particles.push(new Particle(this.x, this.y, this.weapon.color, 2, 0.1));
+            }
+            draw(camX) {
+                ctx.save();
+                ctx.shadowBlur = this.weapon.glow; ctx.shadowColor = this.weapon.color;
+                ctx.fillStyle = '#fff';
+                const w = 40, h = 6;
+                ctx.beginPath();
+                ctx.roundRect(this.x - camX - w/2, this.y - h/2, w, h, 3);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        class Stickman {
+            constructor(x, color, isPlayer, weaponKey, statKey) {
+                this.x = x; this.y = height - config.groundPos;
+                this.isPlayer = isPlayer;
+                this.weaponKey = weaponKey;
+                this.weapon = weapons[weaponKey];
+                this.statKey = statKey;
+                this.protocol = protocols[statKey];
+                
+                this.color = this.protocol.color;
+                this.maxHp = this.protocol.hp;
+                this.hp = this.maxHp;
+                
+                this.vx = 0; this.vy = 0;
+                this.facing = isPlayer ? 1 : -1;
+                this.anim = 0;
+                this.attacking = false;
+                this.onCooldown = false;
+                this.hitTime = 0;
+                this.flash = 0;
+                this.jumps = 0; this.maxJumps = 2;
+                this.cosmicPulse = 0;
+            }
+
+            draw(camX) {
+                this.cosmicPulse += 0.05;
+                const pulseScale = 1 + Math.sin(this.cosmicPulse) * 0.1;
+
+                ctx.save();
+                ctx.translate(this.x - camX, this.y);
+
+                // Aura Kosmik
+                ctx.save();
+                ctx.globalAlpha = 0.3 + Math.sin(this.cosmicPulse) * 0.2;
+                ctx.shadowBlur = 30; ctx.shadowColor = this.color;
+                ctx.fillStyle = this.color;
+                ctx.beginPath(); ctx.ellipse(0, -30, 40 * pulseScale, 70 * pulseScale, 0, 0, Math.PI*2); ctx.fill();
+                ctx.restore();
+
+                const shadowGrad = ctx.createRadialGradient(0, 35, 0, 0, 35, 40);
+                shadowGrad.addColorStop(0, 'rgba(0,0,0,0.5)');
+                shadowGrad.addColorStop(1, 'transparent');
+                ctx.fillStyle = shadowGrad;
+                ctx.beginPath(); ctx.ellipse(0, 35, 40, 12, 0, 0, Math.PI*2); ctx.fill();
+
+                if (this.hitTime > 0) { ctx.filter = 'brightness(400%) contrast(150%)'; this.hitTime--; }
+
+                const walk = Math.sin(this.anim);
+                ctx.strokeStyle = this.color;
+                ctx.lineWidth = 6;
+                ctx.lineCap = 'round';
+
+                // Kaki (Space Boots)
+                const legY = 32;
+                const legX = walk * 18;
+                ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-legX, legY); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(legX, legY); ctx.stroke();
+                
+                // Boots Glow
+                ctx.fillStyle = '#fff';
+                ctx.beginPath(); ctx.arc(-legX, legY, 4, 0, Math.PI*2); ctx.fill();
+                ctx.beginPath(); ctx.arc(legX, legY, 4, 0, Math.PI*2); ctx.fill();
+
+                // Tubuh (Cosmic Suit)
+                const bodyGrad = ctx.createRadialGradient(0, -30, 5, 0, -30, 40);
+                bodyGrad.addColorStop(0, '#fff');
+                bodyGrad.addColorStop(0.2, this.color);
+                bodyGrad.addColorStop(1, '#000');
+                ctx.fillStyle = bodyGrad;
+                ctx.beginPath(); ctx.roundRect(-14, -65, 28, 60, 15); ctx.fill();
+                
+                // Star pattern on body
+                ctx.fillStyle = '#fff';
+                for(let i=0; i<5; i++) {
+                    ctx.beginPath(); ctx.arc(Math.sin(i*2)*8, -60 + i*10, 1, 0, Math.PI*2); ctx.fill();
+                }
+
+                // Armor Bahu
+                ctx.fillStyle = '#1e293b';
+                ctx.beginPath(); ctx.roundRect(-20, -68, 15, 12, 4); ctx.fill();
+                ctx.beginPath(); ctx.roundRect(5, -68, 15, 12, 4); ctx.fill();
+
+                ctx.save();
+                ctx.translate(0, -45);
+                if (this.attacking) ctx.rotate(this.facing * -1.2);
+                else ctx.rotate(this.facing * 0.3 + (this.vx !== 0 ? walk * 0.5 : 0));
+
+                ctx.strokeStyle = this.color;
+                ctx.lineWidth = 6;
+                ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(this.facing * 40, 12); ctx.stroke();
+
+                // Senjata
+                ctx.shadowBlur = this.weapon.glow + (Math.sin(this.cosmicPulse)*10); 
+                ctx.shadowColor = this.weapon.color;
+                ctx.strokeStyle = this.weapon.color;
+                if (this.weapon.type === 'melee') {
+                    ctx.lineWidth = this.weaponKey === 'axe' ? 14 : 8;
+                    const grad = ctx.createLinearGradient(this.facing*35, 12, this.facing* (35 + this.weapon.range * 0.7), -25);
+                    grad.addColorStop(0, this.weapon.color);
+                    grad.addColorStop(0.5, '#fff');
+                    grad.addColorStop(1, this.weapon.color);
+                    ctx.strokeStyle = grad;
+                    ctx.beginPath(); 
+                    ctx.moveTo(this.facing*35, 12); 
+                    ctx.lineTo(this.facing* (35 + this.weapon.range * 0.7), -25); 
+                    ctx.stroke();
+                } else {
+                    ctx.fillStyle = '#0f172a'; 
+                    ctx.beginPath(); ctx.roundRect(this.facing*35, -2, this.facing*40, 24, 6); ctx.fill();
+                    ctx.strokeStyle = this.weapon.color; ctx.lineWidth = 2; ctx.stroke();
+                    if (this.flash > 0) {
+                        const flashG = ctx.createRadialGradient(this.facing*75, 11, 0, this.facing*75, 11, 40);
+                        flashG.addColorStop(0, '#fff'); flashG.addColorStop(1, 'transparent');
+                        ctx.fillStyle = flashG; ctx.beginPath(); ctx.arc(this.facing*75, 11, 40, 0, Math.PI*2); ctx.fill();
+                        this.flash--;
+                    }
+                }
+                ctx.restore();
+
+                // Kepala (Cosmic Helm)
+                ctx.save();
+                ctx.shadowBlur = 15; ctx.shadowColor = this.color;
+                const headGrad = ctx.createRadialGradient(0, -85, 0, 0, -85, 25);
+                headGrad.addColorStop(0, '#fff');
+                headGrad.addColorStop(0.4, this.color);
+                headGrad.addColorStop(1, '#020617');
+                ctx.fillStyle = headGrad;
+                ctx.beginPath(); ctx.arc(0, -85, 22, 0, Math.PI*2); ctx.fill();
+                
+                // Visor
+                ctx.fillStyle = 'rgba(0, 212, 255, 0.8)';
+                ctx.beginPath(); ctx.roundRect(this.facing*4, -92, this.facing*18, 12, 4); ctx.fill();
+                ctx.restore();
+                
+                ctx.restore();
+            }
+
+            update() {
+                this.vy += config.gravity * timeScale;
+                this.y += this.vy * timeScale;
+                this.x += this.vx * timeScale;
+                if (this.y > height - config.groundPos) { this.y = height - config.groundPos; this.vy = 0; this.jumps = 0; }
+                if (this.vx !== 0) {
+                    this.anim += 0.22 * timeScale;
+                    if (Math.abs(this.vx) > 8) {
+                        particles.push(new Particle(this.x, this.y + 30, this.protocol.trail, 3, 0.2));
+                        if (Math.random() < 0.3) particles.push(new Particle(this.x, this.y + 10, '#fff', 1, 0.1));
+                    }
+                } else this.anim = 0;
+                if (this.x < 50) this.x = 50; if (this.x > worldWidth - 50) this.x = worldWidth - 50;
+            }
+
+            jump() {
+                if (this.jumps < this.maxJumps) {
+                    this.vy = this.protocol.jump; this.jumps++;
+                    for(let i=0; i<15; i++) particles.push(new Particle(this.x, this.y+30, this.color, 6, 1.5));
+                }
+            }
+
+            attack() {
+                if (this.onCooldown || isGameOver) return;
+                this.attacking = true; this.onCooldown = true;
+                
+                if (this.weapon.type === 'ranged') {
+                    bullets.push(new Bullet(this.x + (this.facing*60), this.y-35, this.facing, this, this.weapon));
+                    this.flash = 5;
+                } else {
+                    const target = this.isPlayer ? enemy : player;
+                    if (Math.abs(this.x - target.x) < this.weapon.range && Math.abs(this.y - target.y) < 120) {
+                        target.takeDamage(this.weapon.damage * this.protocol.dmgMod);
+                        screenShake = 12;
+                    }
+                }
+                setTimeout(() => this.attacking = false, 180);
+                setTimeout(() => this.onCooldown = false, this.weapon.cd);
+            }
+
+            takeDamage(dmg) {
+                this.hp -= dmg; this.hitTime = 12;
+                for(let i=0; i<25; i++) particles.push(new Particle(this.x, this.y-40, this.color, 5, 2.0));
+                if (this.hp <= 0) { this.hp = 0; startSlowMo(); setTimeout(() => endGame(this.isPlayer), 1500); }
+            }
+        }
+
+        let player, enemy, layers = [], obstacles = [], particles = [], bullets = [];
+
+        function initEnvironment() {
+            layers = [ [], [], [] ];
+            for(let i=0; i<400; i++) {
+                layers[0].push({x: Math.random()*worldWidth, y: Math.random()*height, s: Math.random()*3, o: Math.random()*0.9, c: Math.random() > 0.8 ? '#9333ea' : '#fff'});
+                layers[1].push({x: Math.random()*worldWidth, y: Math.random()*height, s: Math.random()*2, o: Math.random()*0.6, c: '#60a5fa'});
+                layers[2].push({x: Math.random()*worldWidth, y: Math.random()*height, s: Math.random()*1, o: Math.random()*0.3, c: '#fff'});
+            }
+            obstacles = [];
+            for(let i=600; i<worldWidth-600; i+=800) {
+                obstacles.push({x: i, h: 120 + Math.random()*220, w: 70 + Math.random()*50});
+            }
+        }
+
+        function startGame() {
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('ui-hud').style.display = 'flex';
+            initEnvironment();
+            player = new Stickman(500, '#3b82f6', true, selectedWeapon, selectedStats);
+            const wKeys = Object.keys(weapons);
+            const sKeys = Object.keys(protocols);
+            enemy = new Stickman(worldWidth-600, '#ef4444', false, wKeys[Math.floor(Math.random()*6)], sKeys[Math.floor(Math.random()*3)]);
+            
+            // Nama diatur menjadi PLAYER dan ENEMY secara eksplisit
+            document.getElementById('p1-tag').innerText = "PLAYER";
+            document.getElementById('p2-tag').innerText = "ENEMY";
+            
+            gameActive = true; timeScale = 1.0; isGameOver = false;
+        }
+
+        function startSlowMo() { timeScale = 0.25; screenShake = 25; }
+
+        const input = {};
+        window.addEventListener('keydown', e => {
+            if ((e.code === 'KeyW' || e.code === 'ArrowUp') && gameActive) player.jump();
+            input[e.code] = true;
+        });
+        window.addEventListener('keyup', e => input[e.code] = false);
+
+        function update() {
+            if (!gameActive || isGameOver) return;
+
+            if (input['KeyA'] || input['ArrowLeft']) { player.vx = -player.protocol.speed; player.facing = -1; }
+            else if (input['KeyD'] || input['ArrowRight']) { player.vx = player.protocol.speed; player.facing = 1; }
+            else player.vx *= 0.82;
+            if (input['Space']) player.attack();
+            player.update();
+
+            cameraX = player.x - window.innerWidth/2;
+            cameraX = Math.max(0, Math.min(cameraX, worldWidth - window.innerWidth));
+
+            const dist = player.x - enemy.x;
+            const range = enemy.weapon.type === 'ranged' ? 650 : 120;
+            if (Math.abs(dist) > range) { enemy.vx = Math.sign(dist) * enemy.protocol.speed * 0.75; enemy.facing = Math.sign(dist); }
+            else { enemy.vx *= 0.8; enemy.attack(); }
+            if (Math.random() < 0.02 && enemy.y >= height-config.groundPos) enemy.jump();
+            enemy.update();
+
+            bullets.forEach((b, i) => {
+                b.update();
+                const t = b.owner.isPlayer ? enemy : player;
+                if (Math.abs(b.x - t.x) < 55 && Math.abs(b.y - (t.y-45)) < 90) { t.takeDamage(b.weapon.damage * b.owner.protocol.dmgMod); b.active = false; screenShake = 8; }
+                if (!b.active) bullets.splice(i, 1);
+            });
+            particles.forEach((p, i) => { p.update(); if (p.life <= 0) particles.splice(i, 1); });
+
+            if (screenShake > 0) screenShake -= 0.6 * timeScale;
+            
+            document.getElementById('p1-hp').style.width = (player.hp / player.maxHp * 100) + '%';
+            document.getElementById('p2-hp').style.width = (enemy.hp / enemy.maxHp * 100) + '%';
+        }
+
+        function draw() {
+            ctx.save();
+            if (screenShake > 0) {
+                ctx.translate((Math.random()-0.5)*screenShake, (Math.random()-0.5)*screenShake);
+            }
+
+            const sky = ctx.createLinearGradient(0,0,0,height);
+            sky.addColorStop(0, '#020617'); sky.addColorStop(0.5, '#0f172a'); sky.addColorStop(1, '#1e1b4b');
+            ctx.fillStyle = sky; ctx.fillRect(0,0,canvas.width, height);
+
+            ctx.globalAlpha = 0.3;
+            const nebula = ctx.createRadialGradient(width/2, height/2, 0, width/2, height/2, width);
+            nebula.addColorStop(0, '#4338ca'); nebula.addColorStop(1, 'transparent');
+            ctx.fillStyle = nebula; ctx.fillRect(0,0,width,height);
+            ctx.globalAlpha = 1;
+
+            layers.forEach((layer, idx) => {
+                const speed = [0.15, 0.4, 0.7][idx];
+                layer.forEach(s => {
+                    const sx = (s.x - cameraX * speed) % width;
+                    ctx.fillStyle = s.c; ctx.globalAlpha = s.o;
+                    ctx.beginPath(); ctx.arc(sx < 0 ? sx + width : sx, s.y, s.s, 0, Math.PI*2); ctx.fill();
+                });
+            });
+            ctx.globalAlpha = 1;
+
+            obstacles.forEach(o => {
+                const oGrad = ctx.createLinearGradient(o.x - cameraX, 0, o.x - cameraX + o.w, 0);
+                oGrad.addColorStop(0, '#1e293b'); oGrad.addColorStop(1, '#0f172a');
+                ctx.fillStyle = oGrad;
+                ctx.fillRect(o.x - cameraX, height - config.groundPos - o.h + 35, o.w, o.h);
+                ctx.strokeStyle = '#9333ea'; ctx.lineWidth = 2;
+                ctx.strokeRect(o.x - cameraX, height - config.groundPos - o.h + 35, o.w, o.h);
+                
+                // Tech lines
+                ctx.strokeStyle = 'rgba(147, 51, 234, 0.3)';
+                for(let j=20; j<o.h; j+=40) {
+                    ctx.beginPath(); ctx.moveTo(o.x - cameraX, height - config.groundPos - o.h + 35 + j); ctx.lineTo(o.x - cameraX + o.w, height - config.groundPos - o.h + 35 + j); ctx.stroke();
+                }
+            });
+
+            const ground = ctx.createLinearGradient(0, height-config.groundPos+35, 0, height);
+            ground.addColorStop(0, '#1e1b4b'); ground.addColorStop(1, '#020617');
+            ctx.fillStyle = ground; ctx.fillRect(0, height-config.groundPos+35, width, 500);
+            
+            // Neon floor line
+            ctx.shadowBlur = 20; ctx.shadowColor = '#9333ea';
+            ctx.strokeStyle = '#9333ea'; ctx.lineWidth = 6;
+            ctx.beginPath(); ctx.moveTo(0, height-config.groundPos+35); ctx.lineTo(width, height-config.groundPos+35); ctx.stroke();
+            ctx.shadowBlur = 0;
+
+            if (gameActive) {
+                player.draw(cameraX); enemy.draw(cameraX);
+                bullets.forEach(b => b.draw(cameraX));
+                particles.forEach(p => p.draw(cameraX));
+            }
+            ctx.restore();
+        }
+
+        function endGame(playerLost) {
+            isGameOver = true;
+            const container = document.getElementById('game-msg');
+            const icon = document.getElementById('res-icon');
+            const text = document.getElementById('res-text');
+            
+            container.style.display = 'block';
+            
+            if (playerLost) {
+                icon.innerText = '💀';
+                text.innerText = 'MISSION FAIL';
+                text.className = 'text-6xl font-black mb-8 italic tracking-tighter text-red-500 drop-shadow-[0_0_20px_rgba(239,68,68,0.5)]';
+            } else {
+                icon.innerText = '🏆';
+                text.innerText = 'VICTORY';
+                text.className = 'text-6xl font-black mb-8 italic tracking-tighter text-cyan-400 drop-shadow-[0_0_20px_rgba(34,211,238,0.5)]';
+            }
+        }
+
+        function loop() { update(); draw(); requestAnimationFrame(loop); }
+        window.addEventListener('resize', () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; width = canvas.width; height = canvas.height; });
+        window.dispatchEvent(new Event('resize'));
+        loop();
+    </script>
+</body>
+</html>
